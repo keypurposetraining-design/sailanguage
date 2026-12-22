@@ -1,0 +1,280 @@
+# Assessment Dashboard
+
+A presentation dashboard for showing student assessment results to management on a projector.
+
+It runs entirely in the browser. There is no server, no login, no build step and no internet
+connection required — every library is a local copy in `lib/`. Your data and logo stay on your
+laptop, in the browser's own storage.
+
+---
+
+## Opening it
+
+**Either** double-click `index.html`.
+
+**Or**, in VS Code, right-click `index.html` and choose **Open with Live Server**.
+
+Live Server is slightly preferable — some browsers are stricter about local files — but both work,
+and both work with the Wi-Fi switched off.
+
+Use Chrome or Edge. Firefox works too.
+
+---
+
+## The two modes
+
+### Setup mode — your preparation
+
+This is what you see when you open the app. Nobody else should ever see it.
+
+1. **Data** — drag your spreadsheets onto the drop zone, or click to browse. Each file becomes a
+   card showing its name, when you added it, how many rows it holds and how many courses it covers.
+   Use the switch to include or exclude a file from the figures; use the bin to delete it.
+2. **Branding** — upload your logo. The app crops the empty margin off it, pulls the main colours
+   out of it, checks each colour for contrast and builds the theme. See *Branding* below.
+3. **Settings** — presentation title, institute name, pass mark, what to call a group (*Course*,
+   *Batch*, *Level* or *Department*) and its parent (*Centre*, *Branch* or *College*), and which
+   slides to include.
+
+The bar across the bottom is a preflight check: total students, courses, centres, the overall
+average and pass rate, and how many slides your deck will have. Read it before you walk into the room.
+
+### Presentation mode — what management sees
+
+Press **Start Presentation**. The app goes fullscreen and every setup control disappears — no
+upload buttons, no file names, no settings, no delete buttons. Only the deck.
+
+**Preview** does the same thing without going fullscreen, which is handy for rehearsing.
+
+Press **Esc** to come back to Setup.
+
+---
+
+## Presenter keys
+
+Works with a presentation clicker, which normally sends Page Up / Page Down.
+
+| Key | What it does |
+|---|---|
+| `→` &nbsp; `Space` &nbsp; `Page Down` | Next slide |
+| `←` &nbsp; `Page Up` | Previous slide |
+| `Home` | Back to the Overview slide |
+| `→` *(on the last slide)* | Loops round to the front page, so the deck can run twice |
+| `End` | Jump to the last slide |
+| `1`–`9` | Open that course's detail view (ranked order, as shown on the league table) |
+| `A` | Every student, ranked, 39 to a page |
+| `←` &nbsp; `→` &nbsp; `Page Up` &nbsp; `Page Down` *(in a list)* | Previous / next page of the list |
+| `Esc` | Step back one level of drill-down; press again at the top to leave the presentation |
+| `B` | Blank screen with just your logo, like PowerPoint |
+| `F` | Open or close the filter bar |
+| `R` | Reset all filters |
+| `?` | Show this key list on screen |
+
+You can also click: a course tile or league row opens that course, and a student's name opens their
+profile card.
+
+---
+
+## The slides
+
+1. **Title** — logo, title, institute, date, total students assessed.
+2. **Overview** — five KPI cards that count up from zero, a pass/fail bar and average by course.
+3. **Course league table** — all courses ranked by average, as an animated bar race. The leader
+   gets a 🏆.
+4. **Courses** — one tile per course. Click a tile (or press its number) to open:
+   - the **top 10**, with ranks 1–3 on a gold/silver/bronze podium and a short confetti burst;
+   - click any name for a **profile card** with an animated percentage ring, rank in the course,
+     overall rank, a badge and the per-topic breakdown;
+   - that course's KPIs and its own score distribution, whose bars are clickable too;
+   - **All N students** in the header, for the whole course rather than just its top 10.
+5. **Score distribution** — histogram across 0–39, 40–49, 50–59, 60–69, 70–79, 80–89, 90–100.
+   **Click any bar** to see exactly who is in that band.
+6. **Class-wise analysis** — only appears when your sheet has a Class column. Click a bar for the
+   students in that class.
+7. **Top and bottom performers** — the top 10 overall, plus the courses and classes needing attention.
+8. **Weak areas** — only appears when your sheet has question or topic columns. Weakest first.
+9. **Key insights** — four to six plain-English findings worked out from the data. Your talking points.
+10. **Thank you / Q&A** — your logo and the four headline numbers (students, average, pass rate,
+    courses) on the left, the closing message on the right, and a **Back to the start** button.
+    Pressing `→` once more does the same, so you can loop back to the front page from the clicker
+    without reaching for the laptop.
+
+Slides 6 and 8 switch themselves on only when the data supports them. You can turn any slide off in
+Settings.
+
+### Seeing every student
+
+Press `A` at any point, or use **All students** in the filter bar, to open the full list — every
+student who passes the current filters, ranked, 39 to a page, with course, class and raw mark.
+`←` and `→` turn the pages while the list is open, so it is drivable from a clicker. Anyone below
+the pass mark is flagged in red down the left edge. Click a name for their profile card.
+
+Lists open the same way from a histogram bar or a class bar, so a question like *"who were the
+eleven in the 40s?"* is one click away. Drill-downs stack: `Esc` walks back one level at a time —
+student → list → course → slide.
+
+---
+
+## Filters
+
+Press `F`, or click the small **Filters** pill at the bottom left.
+
+Filter by course, centre, class and score range. Every KPI, chart and leaderboard updates
+immediately. Active filters show as chips in the top-right of every slide, so management can always
+see what they are looking at — click a chip to clear it.
+
+The **Find a student** box is there for when someone asks about one student: type two letters and
+click the result to open their profile card.
+
+**Reset** (or `R`) clears everything.
+
+To put the panel away, click anywhere outside it, press `Esc`, press `F`, or use the `×` button.
+That first click outside only dismisses the panel — it will not also drill into whatever was sitting
+underneath it — so nothing opens by accident mid-presentation. Your filters stay applied either way.
+
+---
+
+## The spreadsheet
+
+One row per student. The first sheet of the workbook is used. `.xlsx`, `.xls` and `.csv` all work.
+
+Column names are matched ignoring case and extra spaces, and several wordings are accepted:
+
+| Column | Required | Also accepted | Notes |
+|---|---|---|---|
+| Department | yes | Dept, Course, Course Name, Programme, Program, Subject, Stream | the group each student belongs to |
+| College Name | yes | College, Centre, Center, Branch, Institute, Campus | |
+| Student Name | yes | Student, Name, Candidate Name, Learner Name | |
+| Mark | yes | Marks, Score, Obtained Marks, Marks Obtained | must be a number |
+| Max Mark | no | Max Marks, Maximum Marks, Out Of, Full Marks | defaults to 100 |
+| Class | no | Section, Class / Section, Batch, Group | turns on the class-wise slide |
+| Topic columns | no | any other numeric column | turns on the weak-areas slide |
+
+**Percentage** = Mark ÷ Max Mark × 100, rounded to one decimal place.
+
+### Topic columns
+
+Any extra numeric column is treated as a question or topic. Put the maximum in the header and the
+app will use it exactly:
+
+```
+Listening (20)    Speaking (20)    Reading (20)    Writing (20)    Grammar (20)
+```
+
+Without the bracketed number the app infers a sensible maximum from the highest value in the column.
+Stating it is better.
+
+### Rows that get skipped
+
+Every upload is validated. Bad rows are left out of every total and listed for you in Setup mode —
+never during the presentation. A row is skipped when:
+
+- Department, College Name or Student Name is blank;
+- Mark is blank or is not a number;
+- Max Mark is not a number, or is zero or less;
+- Mark is negative, or is greater than Max Mark.
+
+The panel shows the file, the sheet row number, the reason and the start of the row, so you can fix
+the sheet and upload again.
+
+### Sample file
+
+`sample-data/sample.xlsx` holds 300 fictional students across 6 courses and 2 centres, with class
+sections and five topic columns. Use it to try everything out. You can download it from the Setup
+screen.
+
+---
+
+## Branding
+
+Upload your logo once, in Setup. The app will:
+
+- **crop the empty margin** off it, so the mark fills the space instead of its own white border;
+- **pull out its three to five main colours** with a canvas, ignoring the background, the greys and
+  the blended edge pixels;
+- **check every colour against WCAG AA** (4.5:1) for use as text on the slide background, and darken
+  any that is too light, showing you both the original and the adjusted value;
+- **never use a red hue to highlight the leader** — the winning bar, crown and podium take the
+  warmest non-red colour in your logo, so first place never reads as a warning.
+
+The palette is shown in Setup with its contrast ratios. **Reset to default** returns to the built-in
+blue/amber theme at any time.
+
+Your logo appears top-left on every slide with a subtle glow, and large on the title and thank-you
+slides.
+
+---
+
+## Exports
+
+Both live in the filter bar (press `F`).
+
+- **PDF** — every slide on its own landscape A4 page, with a footer carrying the title, institute,
+  date, the active filters and the page number. Takes about ten seconds for ten slides.
+- **CSV** — the currently filtered data, ranked highest first, including the topic columns.
+
+Files are named after your presentation title and the date, e.g.
+`assessment-report-20261222-2031.pdf`.
+
+---
+
+## Built for a projector
+
+- Fixed 16:9 canvas, scaled to whatever screen it lands on. Tested at 1920×1080 and 1366×768.
+- KPI numbers are at least 48px on screen even at 1366×768; body text at least 18px; chart labels at
+  least 14px.
+- Light theme by default, because projectors wash out dark ones. There is a dark toggle in Setup for
+  working on your own screen.
+- No slide ever scrolls. Everything fits.
+- Values are printed directly on every bar. There are no legends and no tooltips, because neither is
+  readable from the back of a room.
+- Colour-blind-safe: red is reserved for failing results only, never as an ordinary series colour.
+- If your system is set to "reduce motion", every animation is skipped.
+
+---
+
+## Before the meeting — five steps
+
+1. **Upload today's sheet** and check the preflight bar at the bottom reads the student count you
+   expect. If it mentions skipped rows, open the panel, fix the sheet and upload again.
+2. **Set the title, institute name and pass mark**, and choose the wording (Course/Centre or
+   whatever fits). Confirm the slide list.
+3. **Press Preview and walk the whole deck** with the arrow keys. Open one course and one student so
+   you know what the drill-down looks like before you do it in front of people.
+4. **Read slide 9** — those are your talking points, and they are generated from today's numbers.
+5. **Plug into the projector, press Start Presentation**, then press `Home`. Turn the Wi-Fi off if
+   you like; it changes nothing.
+
+---
+
+## If something goes wrong
+
+**My data disappeared after a refresh.** The preflight bar warns you if the browser is blocking
+local storage (private browsing will do this). Use a normal window, or Live Server.
+
+**The logo palette looks wrong.** Press *Reset to default*, or upload a version of the logo with a
+transparent or plain background.
+
+**The deck will not start.** The Start button needs at least one included dataset and at least one
+slide switched on.
+
+**Fullscreen did not happen.** Some browsers refuse it on local files. Press `F11`.
+
+**A number looks wrong.** Check the active filter chips in the top-right — the deck only ever shows
+the filtered data. Press `R` to clear.
+
+---
+
+## Files
+
+```
+index.html              the whole app shell
+css/style.css           theme tokens, setup screen, slide layouts
+js/data.js              storage, sheet parsing, validation, aggregation
+js/theme.js             logo cropping, colour extraction, WCAG contrast
+js/charts.js            Chart.js wrappers; direct value labels, no legends
+js/app.js               setup mode, presentation mode, slides, filters, export
+lib/                    local copies of SheetJS, Chart.js, html2canvas, jsPDF, canvas-confetti
+sample-data/sample.xlsx 300 fictional students
+sample-data/logo.png    the Sai Language Institute logo
+```
