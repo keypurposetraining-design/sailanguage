@@ -156,8 +156,21 @@ Column names are matched ignoring case and extra spaces, and several wordings ar
 | Student Name | yes | Student, Name, Candidate Name, Learner Name | |
 | Mark | yes | Marks, Score, Obtained Marks, Marks Obtained | must be a number |
 | Max Mark | no | Max Marks, Maximum Marks, Out Of, Full Marks | defaults to 100 |
-| Class | no | Section, Class / Section, Batch, Group | turns on the class-wise slide |
+| Class | no | Section, Sec, Class / Section, Batch, Batch Name, Section Name, Group, Division, Div | turns on the class-wise slide |
 | Topic columns | no | any other numeric column | turns on the weak-areas slide |
+
+### Check how your columns were read
+
+After an upload, each file card in Setup has a **How the N columns were read** line. Open it and
+every heading in your sheet is listed with what the app made of it &mdash; `Course`, `Centre`,
+`Student`, `Mark`, `Class`, `Topic`, or **not used**.
+
+This matters because a heading the app does not recognise is simply ignored, and the only visible
+effect is a slide that never appears. If the **Class-wise** slide is greyed out in *Slides to
+include*, it will say `needs a Class column` next to it; open the column list and look for your
+class or section column sitting under *not used*. Rename that heading to **Class** in your
+spreadsheet and upload the file again. The same applies to **Weak Areas**, which needs at least
+one numeric question or topic column.
 
 **Percentage** = Mark ÷ Max Mark × 100, rounded to one decimal place.
 

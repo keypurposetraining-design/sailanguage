@@ -95,7 +95,9 @@ var ALIASES = {
   student: ['student name', 'student', 'name', 'candidate name', 'candidate', 'learner', 'learner name'],
   mark:    ['mark', 'marks', 'score', 'obtained', 'obtained marks', 'marks obtained', 'total', 'total marks obtained'],
   max:     ['max mark', 'max marks', 'maximum mark', 'maximum marks', 'out of', 'max', 'total marks', 'full marks'],
-  cls:     ['class', 'section', 'class / section', 'class/section', 'batch', 'class name', 'group']
+  cls:     ['class', 'section', 'sec', 'sect', 'class / section', 'class/section', 'class section',
+            'section / class', 'batch', 'batch name', 'class name', 'section name', 'group',
+            'division', 'div']
 };
 
 /* A topic header may state its own maximum: "Grammar (20)". */
@@ -116,6 +118,13 @@ function pct1(x) { return Math.round((x + Number.EPSILON) * 10) / 10; }
 
 /*  Map the sheet's headers onto our known fields.
     Returns { map, topics, unknown }  */
+/* Which mapped field, if any, a header was used for. */
+function roleFor(map, header) {
+  var hit = null;
+  Object.keys(map).forEach(function (f) { if (map[f] === header) hit = f; });
+  return hit;
+}
+
 function mapHeaders(headers) {
   var map = {}, taken = {}, topics = [];
   Object.keys(ALIASES).forEach(function (field) {
@@ -149,6 +158,9 @@ function parse(buf, fileName) {
     var pretty = { dept: 'Department', college: 'College Name', student: 'Student Name', mark: 'Mark' };
     return {
       rows: [], topics: [], sheetName: sheetName,
+      columns: headers.map(function (h) {
+        return { header: h, role: map[h] ? 'ignored' : roleFor(map, h) || 'ignored' };
+      }),
       issues: [{ row: 'header', reason: 'Missing required column(s): ' +
         missing.map(function (f) { return pretty[f]; }).join(', ') +
         '. Found: ' + headers.join(', ') }]
@@ -228,7 +240,19 @@ function parse(buf, fileName) {
     t.inferred = true;
   });
 
-  return { rows: rows, issues: issues, topics: topics, sheetName: sheetName };
+  /*  What every column in the sheet was taken to mean. Without this a header
+      the app does not recognise - a class column named something unexpected,
+      say - is dropped silently and there is no way to tell from the outside. */
+  var byTopic = {};
+  topics.forEach(function (t) { byTopic[t.key] = t; });
+  var columns = headers.map(function (h) {
+    var role = roleFor(map, h);
+    if (role) return { header: h, role: role };
+    if (byTopic[h]) return { header: h, role: 'topic', max: byTopic[h].max };
+    return { header: h, role: 'ignored' };
+  });
+
+  return { rows: rows, issues: issues, topics: topics, sheetName: sheetName, columns: columns };
 
   function str(v) { return v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim(); }
   function summarise(r) {

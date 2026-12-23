@@ -121,9 +121,9 @@ var SLIDE_DEFS = [
   { id: 'league',  name: 'League Table' },
   { id: 'groups',  name: function () { return Gs(); } },
   { id: 'dist',    name: 'Distribution' },
-  { id: 'classes', name: 'Class-wise',     cond: hasClasses },
+  { id: 'classes', name: 'Class-wise',     cond: hasClasses, needs: 'Class column' },
   { id: 'topbot',  name: 'Top & Bottom' },
-  { id: 'weak',    name: 'Weak Areas',     cond: hasTopics },
+  { id: 'weak',    name: 'Weak Areas',     cond: hasTopics, needs: 'question or topic column' },
   { id: 'insights',name: 'Key Insights' },
   { id: 'thanks',  name: 'Thank You',      always: true }
 ];
@@ -165,6 +165,40 @@ function renderSetup() {
   if (logo) { sl.src = logo; sl.hidden = false; } else { sl.hidden = true; }
 }
 
+var ROLE_NAME = {
+  dept: function () { return G(); }, college: function () { return P(); },
+  student: function () { return 'Student'; }, mark: function () { return 'Mark'; },
+  max: function () { return 'Max mark'; }, cls: function () { return 'Class'; }
+};
+
+/*  Every column in the sheet and what it was taken to mean. Columns the app
+    did not recognise are called out, because a silently dropped class or
+    topic column is otherwise invisible - the slide just never appears.    */
+function columnReport(ds) {
+  var cols = ds.columns || [];
+  if (!cols.length) return '';
+  var ignored = cols.filter(function (c) { return c.role === 'ignored'; });
+  var hasCls  = cols.some(function (c) { return c.role === 'cls'; });
+
+  var chips = cols.map(function (c) {
+    var label = c.role === 'topic' ? 'Topic' + (c.max ? ' / ' + c.max : '')
+              : c.role === 'ignored' ? 'not used'
+              : (ROLE_NAME[c.role] ? ROLE_NAME[c.role]() : c.role);
+    return '<span class="col-chip ' + c.role + '"><b>' + esc(c.header) + '</b>' + esc(label) + '</span>';
+  }).join('');
+
+  var note = '';
+  if (!hasCls) {
+    note = '<div class="ds-hint">No <b>Class</b> column, so the Class-wise slide stays off.' +
+      (ignored.length ? ' If one of the columns above is your class or section, rename its heading to '
+                      + '<b>Class</b> and upload again.' : '') + '</div>';
+  }
+
+  return '<details class="ds-cols"><summary>How the ' + cols.length +
+    ' columns were read' + (ignored.length ? ' &middot; ' + ignored.length + ' not used' : '') +
+    '</summary><div class="col-chips">' + chips + '</div>' + note + '</details>';
+}
+
 function renderDatasets() {
   var host = $('#datasetList');
   if (!S.datasets.length) {
@@ -187,6 +221,7 @@ function renderDatasets() {
             ' &middot; ' + ds.rows.length + ' rows &middot; ' + depts + ' ' + (depts === 1 ? G().toLowerCase() : Gs().toLowerCase()) +
           '</div>' +
           (bad ? '<div class="ds-warn">&#9888; ' + bad + ' row' + (bad === 1 ? '' : 's') + ' skipped</div>' : '') +
+          columnReport(ds) +
         '</div>' +
         '<button class="icon-btn danger" data-act="delete" title="Delete this file">&#128465;</button>' +
       '</div>';
@@ -232,11 +267,14 @@ function renderSlideToggles() {
     var unavailable = d.cond && !d.cond();
     var on = slideEnabled(d.id) && !unavailable;
     var name = typeof d.name === 'function' ? d.name() : d.name;
+    var why = unavailable ? (d.needs || 'the data it needs') : '';
     return '<label class="stog' + (unavailable ? ' na' : '') + '" title="' +
-      (unavailable ? 'Not available with the current data' : '') + '">' +
+      (unavailable ? 'Your sheet has no ' + why : '') + '">' +
       '<input type="checkbox" data-slide="' + d.id + '" ' + (on ? 'checked' : '') +
       (unavailable || d.always ? ' disabled' : '') + '>' +
-      '<span>' + (i + 1) + '. ' + esc(name) + '</span></label>';
+      '<span>' + (i + 1) + '. ' + esc(name) +
+      (unavailable ? '<i class="stog-why">needs a ' + esc(why) + '</i>' : '') +
+      '</span></label>';
   }).join('');
 }
 
@@ -322,7 +360,7 @@ function handleFiles(files) {
           addedAt: choice === 'replace' ? dup.addedAt : Date.now(),
           enabled: true,
           rows: parsed.rows, topics: parsed.topics, issues: parsed.issues,
-          sheetName: parsed.sheetName
+          columns: parsed.columns || [], sheetName: parsed.sheetName
         };
         Store.putDataset(ds).then(function () {
           var at = S.datasets.findIndex(function (d) { return d.id === ds.id; });

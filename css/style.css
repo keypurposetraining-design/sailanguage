@@ -387,6 +387,32 @@ body.exporting .to-start, body.exporting .thanks-right .title-hint { display: no
 .dotsep { margin: 0 14px; opacity: .5; }
 .title-hint { margin-top: 44px; font-size: var(--fs-small); color: var(--ink-soft); opacity: .8; }
 
+/* ---------- how a sheet's columns were read ---------- */
+.ds-cols { margin-top: 10px; }
+.ds-cols summary {
+  cursor: pointer; font-size: 15px; color: var(--ink-soft);
+  padding: 3px 0; list-style-position: inside;
+}
+.ds-cols summary:hover { color: var(--accent-text); }
+.col-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.col-chip {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  font-size: 13px; color: var(--ink-soft);
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 7px; padding: 3px 8px; max-width: 100%;
+}
+.col-chip b { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.col-chip.ignored { border-style: dashed; opacity: .75; }
+.col-chip.topic { border-color: var(--accent-line); }
+.col-chip.cls, .col-chip.dept, .col-chip.college { border-color: var(--accent-line); }
+.ds-hint {
+  font-size: 14px; color: var(--ink-soft); line-height: 1.45;
+  background: var(--accent-wash); border-left: 3px solid var(--accent);
+  border-radius: 0 7px 7px 0; padding: 7px 10px; margin-top: 6px;
+}
+.ds-hint b { color: var(--ink); }
+.stog-why { display: block; font-style: normal; font-size: 13px; color: var(--ink-soft); }
+
 /* ---------- thank-you slide ---------- */
 .thanks-slide {
   flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 60px;
