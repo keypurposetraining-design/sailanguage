@@ -605,9 +605,12 @@ var RENDER = {
       if (!c.rows.length) return emptyState();
       var gs = Agg.groupBy(c.rows, 'dept', c.passMark);
       var hi = Math.max.apply(null, gs.map(function (g) { return g.avg; })) || 100;
+      var L = raceLayout(gs.length);
       return '<h2 class="slide-h">' + esc(G()) + ' league table' +
-             '<span class="slide-h-sub">ranked by average %</span></h2>' +
-             '<div class="race">' + gs.map(function (g, i) {
+             '<span class="slide-h-sub">ranked by average %' +
+             (L.cols > 1 ? ' &middot; ' + gs.length + ' ' + esc(Gs().toLowerCase()) : '') +
+             '</span></h2>' +
+             '<div class="race ' + L.cls + '" style="' + L.style + '">' + gs.map(function (g, i) {
         return '<div class="race-row' + (i === 0 ? ' lead' : '') + '" data-group="' + esc(g.key) + '" tabindex="0">' +
           '<div class="race-rank">' + (i === 0 ? '<span class="crown">\uD83C\uDFC6</span>' : (i + 1)) + '</div>' +
           '<div class="race-name">' + esc(g.key) + '</div>' +
@@ -626,16 +629,20 @@ var RENDER = {
     },
     after: function (c, host) {
       if (!c.rows.length) return;
+      fitRaceNames(host);
       var bars = $$('.race-bar', host);
+      /*  Stagger faster when there are many rows, so the race still finishes
+          in about the same time however many courses there are.            */
+      var step = Math.max(18, Math.round(1200 / Math.max(1, bars.length)));
       if (Charts.reducedMotion()) {
         bars.forEach(function (b) { b.style.transition = 'none'; b.style.width = b.dataset.w + '%'; });
         return;
       }
       bars.forEach(function (b, i) {
-        setTimeout(function () { b.style.width = b.dataset.w + '%'; }, 60 + i * 70);
+        setTimeout(function () { b.style.width = b.dataset.w + '%'; }, 60 + i * step);
       });
       var crown = $('.crown', host);
-      if (crown) setTimeout(function () { crown.classList.add('drop'); }, 60 + bars.length * 70 + 300);
+      if (crown) setTimeout(function () { crown.classList.add('drop'); }, 60 + bars.length * step + 300);
     }
   },
 
@@ -644,13 +651,18 @@ var RENDER = {
     html: function (c) {
       if (!c.rows.length) return emptyState();
       var gs = Agg.groupBy(c.rows, 'dept', c.passMark);
+      var T = tileLayout(gs.length);
       return '<h2 class="slide-h">' + esc(Gs()) +
-        '<span class="slide-h-sub">click a tile, or press its number, to open it</span></h2>' +
-        '<div class="tiles tiles-' + Math.min(4, Math.ceil(gs.length / 2)) + '">' + gs.map(function (g, i) {
-          return '<button class="tile" data-group="' + esc(g.key) + '">' +
-            '<span class="tile-key">' + (i < 9 ? (i + 1) : '') + '</span>' +
-            (i === 0 ? '<span class="tile-crown">\uD83C\uDFC6</span>' : '') +
-            '<div class="tile-name">' + esc(g.key) + '</div>' +
+        '<span class="slide-h-sub">' + gs.length + ' in all &middot; click a tile' +
+        (gs.length > 9 ? ', or press 1\u20139 for the top nine' : ', or press its number') +
+        '</span></h2>' +
+        '<div class="tiles ' + T.cls + '" style="' + T.style + '">' + gs.map(function (g, i) {
+          return '<button class="tile' + (i < 9 ? ' has-key' : '') +
+            '" data-group="' + esc(g.key) + '">' +
+            (i < 9 ? '<span class="tile-key">' + (i + 1) + '</span>' : '') +
+            '<div class="tile-name">' +
+              (i === 0 ? '<span class="tile-crown">\uD83C\uDFC6</span>' : '') +
+              esc(g.key) + '</div>' +
             '<div class="tile-avg">' + f1(g.avg) + '<small>%</small></div>' +
             '<div class="tile-meta"><span>' + g.n + ' students</span>' +
               '<span class="' + (g.passPct < 75 ? 'warn' : '') + '">pass ' + f1(g.passPct) + '%</span></div>' +
@@ -833,6 +845,100 @@ var RENDER = {
     after: function (c, host) { runCounters(host); }
   }
 };
+
+/* ---------------- fitting many courses onto one slide ----------------
+   Both the league table and the course tiles have to hold whatever number
+   of courses the sheet happens to contain, without ever scrolling. Each
+   picks a column count and a type scale from that number, and hands the
+   sizes to CSS as custom properties.                                      */
+
+/* Roughly how much height a slide body has, in stage pixels (1920x1080). */
+var BODY_H = 740;
+
+/* League table: one column while it fits, two columns beyond that. */
+function raceLayout(n) {
+  var cols = n > 24 ? 3 : n > 12 ? 2 : 1;
+  var perCol = Math.ceil(n / cols);
+
+  /*  rows-per-column -> type scale. Chosen so the smallest text still clears
+      18px on a 1366x768 projector (which renders at 0.711 of stage size).  */
+  var t = perCol <= 6  ? { rank: 42, name: 36, val: 38, meta: 26, pass: 30, pad: 10, gap: 14 }
+        : perCol <= 9  ? { rank: 36, name: 31, val: 33, meta: 25, pass: 28, pad: 7,  gap: 10 }
+        : perCol <= 12 ? { rank: 30, name: 27, val: 29, meta: 23, pass: 25, pad: 5,  gap: 7 }
+        :                { rank: 26, name: 24, val: 26, meta: 21, pass: 22, pad: 3,  gap: 5 };
+
+  /*  As columns multiply there is no room for every figure. The student
+      count goes first, then the pass rate; rank, name, bar and average -
+      the things the slide is actually about - always stay.               */
+  /*  Once the table splits into columns there is not room for the student
+      count beside a full-length course name, and the name matters more.   */
+  var lean = cols > 1 || perCol > 13;
+  var veryLean = cols === 3;
+  /*  In one column the bar gets a column of its own and the name column is
+      widened to the real course names after the first paint (see fitRaceNames).
+      Split across columns there is no width for both a bar and a full course
+      name, so the bar moves behind the row as a proportional fill: the name
+      then takes every pixel that is left, and the ranking is still visible
+      at a glance.                                                          */
+  var cap = 700;
+  var track = cols === 3 ? '44px minmax(0,1fr) 96px'
+            : cols === 2 ? '52px minmax(0,1fr) 104px 148px'
+            :              (lean ? '86px var(--rnamew) minmax(160px,1fr) 150px 200px'
+                                 : '86px var(--rnamew) minmax(160px,1fr) 150px 200px 180px');
+
+  return {
+    cls: 'race-c' + cols + (lean ? ' lean' : '') + (veryLean ? ' very-lean' : '') +
+         (cols > 1 ? ' race-fill' : ''),
+    style: [
+      '--rcols:' + track, '--rrank:' + t.rank + 'px', '--rname:' + t.name + 'px',
+      '--rval:' + t.val + 'px', '--rmeta:' + t.meta + 'px', '--rpass:' + t.pass + 'px',
+      '--rpad:' + t.pad + 'px', '--rgap:' + t.gap + 'px',
+      '--rrows:' + perCol,
+      '--rnamew:' + (cols === 3 ? 180 : cols === 2 ? 220 : 330) + 'px',
+      '--rnamecap:' + cap
+    ].join(';')
+  };
+}
+
+/*  Widen the league table's name column to the names actually present, so
+    "COMMERCE SECTION A" is not cut to "COMMERCE SECT...". Each .race-name
+    is clipped with an ellipsis, so its scrollWidth is the full text width. */
+function fitRaceNames(host) {
+  var race = $('.race', host);
+  if (!race || race.classList.contains('race-fill')) return;   /* name already takes 1fr */
+  var widest = 0;
+  $$('.race-name', host).forEach(function (n) {
+    if (n.scrollWidth > widest) widest = n.scrollWidth;
+  });
+  if (!widest) return;
+  var cap = parseFloat(race.style.getPropertyValue('--rnamecap')) || 330;
+  race.style.setProperty('--rnamew', Math.min(cap, Math.ceil(widest) + 6) + 'px');
+}
+
+/* Course tiles: more columns as the course count grows. */
+function tileLayout(n) {
+  var cols = n <= 4 ? 2 : n <= 6 ? 3 : n <= 12 ? 4 : n <= 20 ? 5 : n <= 30 ? 6 : 7;
+  var rows = Math.ceil(n / cols);
+
+  /*  From five rows down the tiles drop to name and average only - the
+      student count and the spark bar are dropped rather than shrinking
+      the course name below what reads from the back of a room.          */
+  var t = rows <= 2 ? { name: 33, avg: 76, pct: 32, meta: 26, top: 6, key: 38, pad: '24px 26px 22px' }
+        : rows === 3 ? { name: 29, avg: 60, pct: 26, meta: 23, top: 5, key: 34, pad: '18px 20px 16px' }
+        : rows === 4 ? { name: 26, avg: 44, pct: 20, meta: 20, top: 4, key: 28, pad: '12px 16px 10px' }
+        :              { name: 26, avg: 44, pct: 20, meta: 18, top: 2, key: 26, pad: '10px 14px 10px' };
+
+  return {
+    cls: 'tiles-r' + Math.min(5, rows),
+    style: [
+      'grid-template-columns:repeat(' + cols + ',1fr)',
+      'grid-template-rows:repeat(' + rows + ',1fr)',
+      '--tname:' + t.name + 'px', '--tavg:' + t.avg + 'px', '--tpct:' + t.pct + 'px',
+      '--tmeta:' + t.meta + 'px', '--ttop:' + t.top + 'px', '--tkey:' + t.key + 'px',
+      '--tpad:' + t.pad
+    ].join(';')
+  };
+}
 
 /* ---------------- drill-down overlays ----------------
    Overlays form a stack, so you can go Courses -> a course -> a student, or

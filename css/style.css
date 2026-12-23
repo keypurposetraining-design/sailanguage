@@ -320,7 +320,9 @@ body.exporting .to-start, body.exporting .thanks-right .title-hint { display: no
 .chip i { font-style: normal; opacity: .6; font-size: 26px; }
 .chip:hover i { opacity: 1; }
 
-.slide-host { flex: 1; min-height: 0; padding: 30px 46px 10px; display: flex; flex-direction: column; }
+.slide-host { flex: 1; min-height: 0; padding: 30px 46px 10px; display: flex; flex-direction: column;
+               /* last line of defence: a slide must never bleed over the chrome */
+               overflow: hidden; }
 .slide-host.enter { animation: slideIn var(--t) both; }
 @keyframes slideIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -458,42 +460,88 @@ body.exporting .to-start, body.exporting .thanks-right .title-hint { display: no
                 white-space: nowrap; }
 
 /* ---------- league table / bar race ---------- */
-.race { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 0; }
-.race-row {
-  display: grid; grid-template-columns: 86px 330px 1fr 150px 200px 180px;
-  align-items: center; gap: 20px;
-  padding: 10px 14px; border-radius: 12px; cursor: pointer;
-  transition: background var(--t);
+/*  Sizes come from raceLayout() in app.js, which picks them from the number
+    of courses so the table always fits the slide.                         */
+.race {
+  --rcols: 86px 330px 1fr 150px 200px 180px;
+  --rrank: 42px; --rname: 36px; --rval: 38px; --rmeta: 26px; --rpass: 30px;
+  --rpad: 10px; --rgap: 14px; --rrows: 6;
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  gap: var(--rgap); min-height: 0;
 }
+/* many courses: two columns, filled top-to-bottom then left-to-right */
+.race.race-c2 {
+  display: grid; grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rrows), auto);
+  grid-template-columns: 1fr 1fr;
+  column-gap: 44px; align-content: center;
+}
+.race.lean .race-n { display: none; }
+.race.very-lean .race-pass { display: none; }
+.race.race-c3 {
+  display: grid; grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rrows), auto);
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 30px; align-content: center;
+}
+.race.race-c3 .race-row { gap: 10px; padding-left: 6px; padding-right: 6px; }
+.race-row {
+  position: relative;
+  display: grid; grid-template-columns: var(--rcols);
+  align-items: center; gap: 20px;
+  padding: var(--rpad) 14px; border-radius: 12px; cursor: pointer;
+  transition: background var(--t); min-width: 0;
+}
+/*  Multi-column: the bar is a wash behind the whole row instead of a column
+    of its own, so the course name can have the width it needs.           */
+.race-fill .race-track {
+  position: absolute; inset: 0; z-index: 0; border-radius: 12px;
+  overflow: hidden; pointer-events: none; display: block;
+}
+.race-fill .race-bar { height: 100%; border-radius: 12px; opacity: .16; }
+.race-fill .race-row.lead .race-bar { opacity: .26; }
+.race-fill .race-rank, .race-fill .race-name,
+.race-fill .race-val, .race-fill .race-pass { position: relative; z-index: 1; }
+.race.race-c2 .race-row { gap: 12px; padding-left: 8px; padding-right: 8px; }
 .race-row:hover, .race-row:focus-visible { background: var(--surface-2); outline: none; }
-.race-rank { font-size: 42px; font-weight: 800; color: var(--ink-soft); text-align: center;
+.race-rank { font-size: var(--rrank); font-weight: 800; color: var(--ink-soft); text-align: center;
              font-variant-numeric: tabular-nums; }
 .race-row.lead .race-rank { color: var(--lead-text); }
-.crown { font-size: 44px; display: inline-block; opacity: 0; transform: translateY(-26px) scale(.6); }
+.crown { font-size: calc(var(--rrank) + 2px); display: inline-block; opacity: 0; transform: translateY(-26px) scale(.6); }
 .crown.drop { animation: crownDrop 520ms cubic-bezier(.3,1.5,.5,1) forwards; }
 @keyframes crownDrop { to { opacity: 1; transform: none; } }
-.race-name { font-size: 36px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.race-name { font-size: var(--rname); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .race-track { position: relative; display: flex; align-items: center; min-width: 0; }
 .race-bar {
   height: 54px; border-radius: 9px; background: var(--brand-1);
   transition: width 900ms cubic-bezier(.22,.7,.3,1); flex: none;
 }
 .race-row.lead .race-bar { background: var(--lead); }
-.race-val { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums;
+.race-val { font-size: var(--rval); font-weight: 800; font-variant-numeric: tabular-nums;
              white-space: nowrap; text-align: right; }
-.race-pass { font-size: var(--fs-body); color: var(--ink-soft); white-space: nowrap; }
-.race-pass b { color: var(--ink); font-size: 30px; }
-.race-n { font-size: var(--fs-small); color: var(--ink-soft); text-align: right; white-space: nowrap; }
+.race-pass { font-size: var(--rmeta); color: var(--ink-soft); white-space: nowrap; }
+.race-pass b { color: var(--ink); font-size: var(--rpass); }
+.race-n { font-size: var(--rmeta); color: var(--ink-soft); text-align: right; white-space: nowrap; }
 
 /* ---------- group tiles ---------- */
-.tiles { flex: 1; display: grid; gap: 22px; min-height: 0;
-         grid-template-columns: repeat(3, 1fr); align-content: center; }
-.tiles-1 { grid-template-columns: repeat(2, 1fr); }
-.tiles-4 { grid-template-columns: repeat(4, 1fr); }
+/*  Columns, rows and type scale all come from tileLayout() in app.js.    */
+.tiles {
+  --tname: 33px; --tavg: 76px; --tpct: 32px; --tmeta: 26px;
+  --ttop: 28px; --tkey: 38px; --tpad: 26px 28px 22px;
+  flex: 1; display: grid; gap: 22px; min-height: 0;
+  grid-template-columns: repeat(3, 1fr); align-content: stretch;
+}
+.tiles-r4 { gap: 14px; }
+.tiles-r5 { gap: 12px; }
+.tiles-r4 .tile, .tiles-r5 .tile { gap: 3px; }
+.tiles-r3 .tile { gap: 4px; }
+/* at five rows or more only the name and the average stay */
+.tiles-r5 .tile-meta, .tiles-r5 .tile-spark { display: none; }
 .tile {
   position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer;
   background: var(--surface-2); border: 1px solid var(--line); border-radius: 20px;
-  padding: 26px 28px 22px; display: flex; flex-direction: column; gap: 6px;
+  padding: var(--tpad); display: flex; flex-direction: column; gap: 6px;
+  min-width: 0; min-height: 0; overflow: hidden;
   /* a <button> is centred by the UA stylesheet, which would shrink the meta
      row to its text and collapse the spark bar to nothing */
   align-items: stretch;
@@ -504,19 +552,40 @@ body.exporting .to-start, body.exporting .thanks-right .title-hint { display: no
   border-color: var(--accent); outline: none;
 }
 .tile-key {
-  position: absolute; top: 16px; right: 18px; width: 38px; height: 38px; border-radius: 10px;
+  position: absolute; top: 12px; right: 14px;
+  width: var(--tkey); height: var(--tkey); border-radius: 10px;
   background: var(--surface); border: 1px solid var(--line); color: var(--ink-soft);
-  display: grid; place-items: center; font-size: 21px; font-weight: 700;
+  display: grid; place-items: center;
+  font-size: calc(var(--tkey) * .55); font-weight: 700;
 }
-.tile-crown { position: absolute; top: 16px; left: 28px; font-size: 30px; }
-.tile-name { font-size: 33px; font-weight: 700; margin-top: 28px; }
-.tile-avg { font-size: 76px; font-weight: 800; line-height: 1; letter-spacing: -.03em;
-            color: var(--accent-text); font-variant-numeric: tabular-nums; }
-.tile-avg small { font-size: 32px; font-weight: 700; }
-.tile-meta { display: flex; justify-content: space-between; font-size: var(--fs-body);
+/* sits inline ahead of the name, so it can never overlap it */
+.tile-crown { font-size: calc(var(--tname) * .95); margin-right: 6px; }
+.tile-name {
+  font-size: var(--tname); font-weight: 700; margin-top: var(--ttop); line-height: 1.15;
+  /* a flex item, so without this it is squeezed to one line and cut */
+  flex: none;
+  /* long course names wrap to two lines rather than widening the tile */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; word-break: break-word;
+  /*  Always two lines tall, whether the name needs one or two. Without this
+      a wrapped name pushes its tile's average down and the row stops
+      lining up with its neighbours.                                      */
+  height: calc(var(--tname) * 2.3);
+}
+/* only the first nine carry a number badge for the name to flow around */
+.tile.has-key .tile-name {
+  padding-right: calc(var(--tkey) + 10px);
+}
+.tile-avg { font-size: var(--tavg); font-weight: 800; line-height: 1; letter-spacing: -.03em;
+            color: var(--accent-text); font-variant-numeric: tabular-nums; margin-top: auto; }
+.tile-avg small { font-size: var(--tpct); font-weight: 700; }
+.tile-meta { display: flex; justify-content: space-between; gap: 10px; font-size: var(--tmeta);
              color: var(--ink-soft); margin-top: 4px; }
+.tile-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-meta .warn { color: var(--bad); font-weight: 700; }
-.tile-spark { height: 10px; border-radius: 999px; background: var(--line); margin-top: 14px; overflow: hidden; }
+.tile-spark { height: 10px; border-radius: 999px; background: var(--line); margin-top: 12px;
+               overflow: hidden; flex: none; }
+.tiles-r4 .tile-spark, .tiles-r5 .tile-spark { height: 7px; margin-top: 6px; }
 .tile-spark-fill { height: 100%; background: var(--accent); border-radius: 999px; }
 
 /* ---------- top & bottom ---------- */

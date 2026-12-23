@@ -80,8 +80,17 @@ profile card.
 1. **Title** — logo, title, institute, date, total students assessed.
 2. **Overview** — five KPI cards that count up from zero, a pass/fail bar and average by course.
 3. **Course league table** — all courses ranked by average, as an animated bar race. The leader
-   gets a 🏆.
-4. **Courses** — one tile per course. Click a tile (or press its number) to open:
+   gets a 🏆. The table reshapes itself to however many courses the sheet holds: one column up to
+   12, two up to 24, three beyond that. Once it splits into columns the bar moves *behind* each
+   row as a proportional wash, which leaves the full course name room to be read — no
+   "COMMERCE SECT…". The student count is dropped at that point; it is on the Courses tiles and
+   in the drill-down.
+4. **Courses** — one tile per course, in a grid that adds columns as the course count grows
+   (2 up to 4 courses, through to 7 beyond 30). Every name gets two lines of space whether it
+   needs them or not, so the big percentages line up across each row. From five rows down the
+   tiles show just the name and the average — the student count and spark bar are dropped rather
+   than shrinking the name below what reads from the back of a room. Only the first nine carry a
+   number key. Click a tile (or press its number) to open:
    - the **top 10**, with ranks 1–3 on a gold/silver/bronze podium and a short confetti burst;
    - click any name for a **profile card** with an animated percentage ring, rank in the course,
      overall rank, a badge and the per-topic breakdown;
