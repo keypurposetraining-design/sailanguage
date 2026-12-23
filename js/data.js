@@ -201,22 +201,25 @@ function parse(buf, fileName) {
     if (!isNum(mv)) return reject('Mark is not a number ("' + mv + '")');
     var mark = num(mv);
 
-    var max = 100;
+    /*  A max stated in the sheet always wins. Where the sheet is silent the
+        row is marked so the "marks are out of" setting can be applied later
+        without re-reading the file.                                        */
+    var max = 100, maxGiven = false;
     if (map.max) {
       var xv = r[map.max];
       if (xv !== null && xv !== undefined && String(xv).trim() !== '') {
         if (!isNum(xv)) return reject('Max Mark is not a number ("' + xv + '")');
-        max = num(xv);
+        max = num(xv); maxGiven = true;
       }
     }
     if (max <= 0)   return reject('Max Mark must be greater than 0 (got ' + max + ')');
     if (mark < 0)   return reject('Mark is negative (' + mark + ')');
-    if (mark > max) return reject('Mark ' + mark + ' is greater than Max Mark ' + max);
+    if (maxGiven && mark > max) return reject('Mark ' + mark + ' is greater than Max Mark ' + max);
 
     var row = {
       dept: dept, college: college, student: student,
       cls: map.cls ? (str(r[map.cls]) || null) : null,
-      mark: mark, max: max, pct: pct1(mark / max * 100),
+      mark: mark, max: max, maxGiven: maxGiven, pct: pct1(mark / max * 100),
       topics: null
     };
 

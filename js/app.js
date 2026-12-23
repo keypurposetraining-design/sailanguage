@@ -11,6 +11,7 @@ var DEFAULTS = {
   title: 'Assessment Report',
   centre: 'Sai Language Institute',
   passMark: 40,
+  defaultMax: 100,     // used only for rows whose sheet states no max mark
   groupLabel: 'Course',
   parentLabel: 'Centre',
   theme: 'light',
@@ -88,6 +89,21 @@ function recompute() {
     });
     (ds.issues || []).forEach(function (i) { issues.push(Object.assign({ file: ds.name }, i)); });
   });
+  /*  Apply "marks are out of" to every row whose sheet did not state a max.
+      Done here rather than at parse time so the figure can be changed after
+      the file is loaded.                                                   */
+  var dm = defaultMax();
+  S.overMax = 0;
+  rows = rows.map(function (r) {
+    var given = r.maxGiven !== undefined ? r.maxGiven : (r.max !== 100);
+    if (given || r.max === dm) {
+      if (!given && r.mark > dm) S.overMax++;
+      return r;
+    }
+    if (r.mark > dm) S.overMax++;
+    return Object.assign({}, r, { max: dm, pct: Agg.pct1(r.mark / dm * 100) });
+  });
+
   S.rows = rows;
   S.topics = Array.from(topics.values());
   S.issues = issues;
@@ -108,6 +124,18 @@ function filterActive() {
   var f = S.filter;
   return f.dept !== 'all' || f.college !== 'all' || f.cls !== 'all' || f.min > 0 || f.max < 100;
 }
+/* Marks are out of this when the sheet does not say. */
+function defaultMax() {
+  var v = Number(S.settings.defaultMax);
+  return v > 0 ? v : 100;
+}
+/* True when no loaded sheet carried a Max Mark column. */
+function usingDefaultMax() {
+  return S.rows.some(function (r) {
+    return r.maxGiven !== undefined ? !r.maxGiven : r.max === defaultMax();
+  });
+}
+
 var G = function () { return S.settings.groupLabel; };            // "Course"
 var Gs = function () { return G() + 's'; };                        // "Courses"
 var P = function () { return S.settings.parentLabel; };            // "Centre"
@@ -155,6 +183,7 @@ function renderSetup() {
   $('#setTitle').value = S.settings.title;
   $('#setCentre').value = S.settings.centre;
   $('#setPass').value = S.settings.passMark;
+  $('#setMaxMark').value = defaultMax();
   $('#setGroupLabel').value = S.settings.groupLabel;
   $('#setParentLabel').value = S.settings.parentLabel;
 
@@ -188,6 +217,10 @@ function columnReport(ds) {
   }).join('');
 
   var note = '';
+  if (!cols.some(function (c) { return c.role === 'max'; })) {
+    note += '<div class="ds-hint">No <b>Max Mark</b> column, so every mark is taken as out of <b>' +
+      defaultMax() + '</b>. Change <b>Marks are out of</b> in Settings if that is wrong.</div>';
+  }
   if (!hasCls) {
     note = '<div class="ds-hint">No <b>Class</b> column, so the Class-wise slide stays off.' +
       (ignored.length ? ' If one of the columns above is your class or section, rename its heading to '
@@ -253,11 +286,15 @@ function renderPreflight() {
   var k = Agg.kpis(rows, S.settings.passMark);
   var d = new Set(rows.map(function (r) { return r.dept; })).size;
   var c = new Set(rows.map(function (r) { return r.college; })).size;
-  el.className = Store.degraded ? 'preflight warn' : 'preflight ok';
+  var over = S.overMax || 0;
+  el.className = (Store.degraded || over) ? 'preflight warn' : 'preflight ok';
   el.textContent = (Store.degraded ? 'Storage unavailable \u2014 data will be lost on refresh \u00b7 ' : '') +
+    (over ? '\u26a0 ' + over + ' mark' + (over === 1 ? ' is' : 's are') + ' above ' + defaultMax() +
+            ' \u2014 raise "Marks are out of" \u00b7 ' : '') +
     rows.length + ' students \u00b7 ' + d + ' ' + (d === 1 ? G().toLowerCase() : Gs().toLowerCase()) +
     ' \u00b7 ' + c + ' ' + (c === 1 ? P().toLowerCase() : P().toLowerCase() + 's') +
-    ' \u00b7 average ' + k.avg + '% \u00b7 pass ' + k.passPct + '% \u00b7 ' +
+    ' \u00b7 average ' + k.avg + '% \u00b7 pass ' + k.passPct + '%' +
+    (usingDefaultMax() ? ' \u00b7 out of ' + defaultMax() : '') + ' \u00b7 ' +
     S.slides.length + ' slides \u00b7 ready';
 }
 
@@ -1476,6 +1513,9 @@ function wireSetup() {
   bindSetting('#setCentre', 'centre');
   bindSetting('#setPass', 'passMark', function (v) {
     var n = parseFloat(v); return isFinite(n) && n >= 0 && n <= 100 ? n : 40;
+  });
+  bindSetting('#setMaxMark', 'defaultMax', function (v) {
+    var n = parseFloat(v); return isFinite(n) && n > 0 ? n : 100;
   });
   bindSetting('#setGroupLabel', 'groupLabel');
   bindSetting('#setParentLabel', 'parentLabel');

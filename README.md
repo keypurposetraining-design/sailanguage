@@ -155,7 +155,7 @@ Column names are matched ignoring case and extra spaces, and several wordings ar
 | College Name | yes | College, Centre, Center, Branch, Institute, Campus | |
 | Student Name | yes | Student, Name, Candidate Name, Learner Name | |
 | Mark | yes | Marks, Score, Obtained Marks, Marks Obtained | must be a number |
-| Max Mark | no | Max Marks, Maximum Marks, Out Of, Full Marks | defaults to 100 |
+| Max Mark | no | Max Marks, Maximum Marks, Out Of, Full Marks | without it, the **Marks are out of** setting applies |
 | Class | no | Section, Sec, Class / Section, Batch, Batch Name, Section Name, Group, Division, Div | turns on the class-wise slide |
 | Topic columns | no | any other numeric column | turns on the weak-areas slide |
 
@@ -171,6 +171,19 @@ include*, it will say `needs a Class column` next to it; open the column list an
 class or section column sitting under *not used*. Rename that heading to **Class** in your
 spreadsheet and upload the file again. The same applies to **Weak Areas**, which needs at least
 one numeric question or topic column.
+
+### If your test is not out of 100
+
+If your sheet has no **Max Mark** column, set **Marks are out of** in Settings to the real total
+&mdash; 80, 50, whatever the paper was marked over. Every percentage, the pass rate, the
+distribution bands and the CSV export follow it immediately; there is no need to re-upload. The
+file card and the status line at the bottom both tell you which figure is in use.
+
+Rows whose sheet *does* state a Max Mark keep it and ignore the setting, so a file mixing a 100-mark
+paper with a 50-mark one still works as long as the column is filled in.
+
+If any mark is larger than the total you set, the status line says so rather than quietly reporting
+over 100%.
 
 **Percentage** = Mark ÷ Max Mark × 100, rounded to one decimal place.
 
