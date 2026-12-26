@@ -61,7 +61,7 @@ Works with a presentation clicker, which normally sends Page Up / Page Down.
 | `Home` | Back to the Overview slide |
 | `→` *(on the last slide)* | Loops round to the front page, so the deck can run twice |
 | `End` | Jump to the last slide |
-| `1`–`9` | Open that course's detail view (ranked order, as shown on the league table) |
+| `1`–`9` | Open that course's detail view (A–Z order, as shown on the league table and tiles) |
 | `A` | Every student, ranked, 39 to a page |
 | `←` &nbsp; `→` &nbsp; `Page Up` &nbsp; `Page Down` *(in a list)* | Previous / next page of the list |
 | `Esc` | Step back one level of drill-down; press again at the top to leave the presentation |
@@ -79,13 +79,16 @@ profile card.
 
 1. **Title** — logo, title, institute, date, total students assessed.
 2. **Overview** — five KPI cards that count up from zero, a pass/fail bar and average by course.
-3. **Course league table** — all courses ranked by average, as an animated bar race. The leader
-   gets a 🏆. The table reshapes itself to however many courses the sheet holds: one column up to
+3. **Course league table** — every course, listed **A–Z**, as an animated bar race. The number
+   in front of each row is its **rank by average %**, so the ordering is easy to scan while the
+   standings are still there to read; the top-ranked course gets a 🏆 wherever it falls in the
+   alphabet, and the line underneath names the real leader. The table reshapes itself to however many courses the sheet holds: one column up to
    12, two up to 24, three beyond that. Once it splits into columns the bar moves *behind* each
    row as a proportional wash, which leaves the full course name room to be read — no
    "COMMERCE SECT…". The student count is dropped at that point; it is on the Courses tiles and
    in the drill-down.
-4. **Courses** — one tile per course, in a grid that adds columns as the course count grows
+4. **Courses** — one tile per course in the **same A–Z order as the league table**, so a course
+   sits in the same place on both slides. The grid adds columns as the course count grows
    (2 up to 4 courses, through to 7 beyond 30). Every name gets two lines of space whether it
    needs them or not, so the big percentages line up across each row. From five rows down the
    tiles show just the name and the average — the student count and spark bar are dropped rather
@@ -101,15 +104,17 @@ profile card.
 6. **Class-wise analysis** — only appears when your sheet has a Class column. Click a bar for the
    students in that class.
 7. **Top and bottom performers** — the top 10 overall, plus the courses and classes needing attention.
-8. **Weak areas** — only appears when your sheet has question or topic columns. Weakest first.
+8. **Promotion & grades** — the average score, how many students are promoted, and how many
+   reached 60% or better, then a band per grade: Distinction (75%+), First class, Second class,
+   Pass and Not promoted. The bands are built downwards from your pass mark, so changing the pass
+   mark rebuilds them. **Click any band** to see exactly who is in it.
 9. **Key insights** — four to six plain-English findings worked out from the data. Your talking points.
 10. **Thank you / Q&A** — your logo and the four headline numbers (students, average, pass rate,
     courses) on the left, the closing message on the right, and a **Back to the start** button.
     Pressing `→` once more does the same, so you can loop back to the front page from the clicker
     without reaching for the laptop.
 
-Slides 6 and 8 switch themselves on only when the data supports them. You can turn any slide off in
-Settings.
+Slide 6 switches itself on only when the data supports it. You can turn any slide off in Settings.
 
 ### Seeing every student
 
@@ -157,7 +162,7 @@ Column names are matched ignoring case and extra spaces, and several wordings ar
 | Mark | yes | Marks, Score, Obtained Marks, Marks Obtained | must be a number |
 | Max Mark | no | Max Marks, Maximum Marks, Out Of, Full Marks | without it, the **Marks are out of** setting applies |
 | Class | no | Section, Sec, Class / Section, Batch, Batch Name, Section Name, Group, Division, Div | turns on the class-wise slide |
-| Topic columns | no | any other numeric column | turns on the weak-areas slide |
+| Topic columns | no | any other numeric column | used in the student profile and the insights |
 
 ### Check how your columns were read
 
@@ -169,8 +174,42 @@ This matters because a heading the app does not recognise is simply ignored, and
 effect is a slide that never appears. If the **Class-wise** slide is greyed out in *Slides to
 include*, it will say `needs a Class column` next to it; open the column list and look for your
 class or section column sitting under *not used*. Rename that heading to **Class** in your
-spreadsheet and upload the file again. The same applies to **Weak Areas**, which needs at least
-one numeric question or topic column.
+spreadsheet and upload the file again.
+
+### How course and centre names are tidied
+
+Course names are cleaned up for the screen, so the register's wording does not end up in front of
+management:
+
+| In your sheet | On the slides |
+| --- | --- |
+| `COMMERCE SECTION B` | `COMMERCE B` |
+| `DEPARTMENT OF TAMIL` | `TAMIL` |
+| `HISTORY DEPT` | `HISTORY` |
+| `BSC CS ( A)` | `BSC CS (A)` |
+
+Only the words *department*, *dept* and *section* are dropped, and only where they stand alone, so
+`COMMERCE SECTION A` and `COMMERCE SECTION B` stay two separate courses. A course genuinely called
+`Section A` is left as it is rather than cleaned away to nothing. **Your spreadsheet is never
+changed** &mdash; this is display only, and it is applied to files already uploaded, so there is
+nothing to re-upload.
+
+Course and centre names that differ **only in capitals or spacing** are merged into one, and the
+spelling that appears most often is the one shown. So `MANGAIYARKARASI COLLEGE` and
+`Mangaiyarkarasi College` count as one centre, not two.
+
+Names that are genuinely spelt differently are *not* merged &mdash; `Mangaiyarkarasi college of
+arts and science for womens` and `Mangayarkarasi college of women's arts and sciences` stay two
+separate centres, because the app cannot know they are the same place. If your centre count looks
+too high, that is the cause: fix the spellings in the spreadsheet and upload again.
+
+### Columns that are never treated as a score
+
+A Google Forms export starts with a **Timestamp** column. Left alone, the app would read its date
+serial as a question worth 46,000 marks that every student answered perfectly. Timestamp, Email
+Address, phone and mobile numbers, roll and register numbers, dates, IDs and similar admin columns
+are therefore never read as topics, and neither is any column whose scale works out above 200. They
+show as **not used** in the column list.
 
 ### If your test is not out of 100
 

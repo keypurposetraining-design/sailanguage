@@ -104,6 +104,21 @@ function recompute() {
     return Object.assign({}, r, { max: dm, pct: Agg.pct1(r.mark / dm * 100) });
   });
 
+  /*  Tidy the names once, here rather than at parse time, so a file already
+      in storage gets the benefit without being uploaded again.            */
+  rows = rows.map(function (r) {
+    var d = Sheet.cleanGroup(r.dept);
+    return d === r.dept ? r : Object.assign({}, r, { dept: d });
+  });
+  /*  Two rows that spell the same centre with different capitals or spacing
+      are one centre, not two.                                             */
+  var canonCollege = Sheet.canonicalise(rows.map(function (r) { return r.college; }));
+  var canonDept    = Sheet.canonicalise(rows.map(function (r) { return r.dept; }));
+  rows = rows.map(function (r) {
+    var cg = canonCollege(r.college), dp = canonDept(r.dept);
+    return (cg === r.college && dp === r.dept) ? r : Object.assign({}, r, { college: cg, dept: dp });
+  });
+
   S.rows = rows;
   S.topics = Array.from(topics.values());
   S.issues = issues;
@@ -151,7 +166,7 @@ var SLIDE_DEFS = [
   { id: 'dist',    name: 'Distribution' },
   { id: 'classes', name: 'Class-wise',     cond: hasClasses, needs: 'Class column' },
   { id: 'topbot',  name: 'Top & Bottom' },
-  { id: 'weak',    name: 'Weak Areas',     cond: hasTopics, needs: 'question or topic column' },
+  { id: 'grades',  name: 'Promotion & Grades' },
   { id: 'insights',name: 'Key Insights' },
   { id: 'thanks',  name: 'Thank You',      always: true }
 ];
@@ -678,16 +693,17 @@ var RENDER = {
   league: {
     html: function (c) {
       if (!c.rows.length) return emptyState();
-      var gs = Agg.groupBy(c.rows, 'dept', c.passMark);
-      var hi = Math.max.apply(null, gs.map(function (g) { return g.avg; })) || 100;
+      var ranked = Agg.groupBy(c.rows, 'dept', c.passMark);
+      var gs = Agg.alpha(ranked);                     /* listed A-Z, rank kept */
+      var hi = Math.max.apply(null, ranked.map(function (g) { return g.avg; })) || 100;
       var L = raceLayout(gs.length);
       return '<h2 class="slide-h">' + esc(G()) + ' league table' +
-             '<span class="slide-h-sub">ranked by average %' +
+             '<span class="slide-h-sub">A\u2013Z &middot; the number is the rank by average %' +
              (L.cols > 1 ? ' &middot; ' + gs.length + ' ' + esc(Gs().toLowerCase()) : '') +
              '</span></h2>' +
              '<div class="race ' + L.cls + '" style="' + L.style + '">' + gs.map(function (g, i) {
-        return '<div class="race-row' + (i === 0 ? ' lead' : '') + '" data-group="' + esc(g.key) + '" tabindex="0">' +
-          '<div class="race-rank">' + (i === 0 ? '<span class="crown">\uD83C\uDFC6</span>' : (i + 1)) + '</div>' +
+        return '<div class="race-row' + (g.rank === 1 ? ' lead' : '') + '" data-group="' + esc(g.key) + '" tabindex="0">' +
+          '<div class="race-rank">' + (g.rank === 1 ? '<span class="crown">\uD83C\uDFC6</span>' : g.rank) + '</div>' +
           '<div class="race-name">' + esc(g.key) + '</div>' +
           '<div class="race-track">' +
             '<div class="race-bar" style="width:0%" data-w="' + (g.avg / hi * 100) + '"></div>' +
@@ -697,9 +713,9 @@ var RENDER = {
           '<div class="race-n">' + g.n + ' students</div>' +
           '</div>';
       }).join('') + '</div>' +
-      '<p class="slide-foot-note">' + esc(gs[0].key) + ' leads at ' + f1(gs[0].avg) + '%' +
-        (gs.length > 1 ? ', ' + f1(gs[0].avg - gs[gs.length - 1].avg) + ' points clear of ' +
-          esc(gs[gs.length - 1].key) : '') + '. Press <kbd>1</kbd>\u2013<kbd>' +
+      '<p class="slide-foot-note">' + esc(ranked[0].key) + ' leads at ' + f1(ranked[0].avg) + '%' +
+        (ranked.length > 1 ? ', ' + f1(ranked[0].avg - ranked[ranked.length - 1].avg) + ' points clear of ' +
+          esc(ranked[ranked.length - 1].key) : '') + '. Press <kbd>1</kbd>\u2013<kbd>' +
         Math.min(9, gs.length) + '</kbd> or click a row to open a ' + esc(G().toLowerCase()) + '.</p>';
     },
     after: function (c, host) {
@@ -725,18 +741,18 @@ var RENDER = {
   groups: {
     html: function (c) {
       if (!c.rows.length) return emptyState();
-      var gs = Agg.groupBy(c.rows, 'dept', c.passMark);
+      var gs = Agg.alpha(Agg.groupBy(c.rows, 'dept', c.passMark));
       var T = tileLayout(gs.length);
       return '<h2 class="slide-h">' + esc(Gs()) +
-        '<span class="slide-h-sub">' + gs.length + ' in all &middot; click a tile' +
-        (gs.length > 9 ? ', or press 1\u20139 for the top nine' : ', or press its number') +
+        '<span class="slide-h-sub">A\u2013Z &middot; ' + gs.length + ' in all &middot; click a tile' +
+        (gs.length > 9 ? ', or press 1\u20139 for the first nine' : ', or press its number') +
         '</span></h2>' +
         '<div class="tiles ' + T.cls + '" style="' + T.style + '">' + gs.map(function (g, i) {
           return '<button class="tile' + (i < 9 ? ' has-key' : '') +
             '" data-group="' + esc(g.key) + '">' +
             (i < 9 ? '<span class="tile-key">' + (i + 1) + '</span>' : '') +
             '<div class="tile-name">' +
-              (i === 0 ? '<span class="tile-crown">\uD83C\uDFC6</span>' : '') +
+              (g.rank === 1 ? '<span class="tile-crown">\uD83C\uDFC6</span>' : '') +
               esc(g.key) + '</div>' +
             '<div class="tile-avg">' + f1(g.avg) + '<small>%</small></div>' +
             '<div class="tile-meta"><span>' + g.n + ' students</span>' +
@@ -838,22 +854,76 @@ var RENDER = {
     }
   },
 
-  /* ---------- 8. Weak areas ---------- */
-  weak: {
+  /* ---------- 8. Promotion and grades ---------- */
+  grades: {
     html: function (c) {
       if (!c.rows.length) return emptyState();
-      var t = Agg.topicAverages(c.rows, S.topics);
-      if (!t.length) return emptyState();
-      return '<h2 class="slide-h">Weak areas' +
-        '<span class="slide-h-sub">average % by topic &middot; weakest first</span></h2>' +
-        '<div class="chart-box big"><canvas id="weakChart"></canvas></div>' +
-        '<p class="slide-foot-note"><b>' + esc(t[0].label) + '</b> is the weakest topic at ' + f1(t[0].avg) +
-        '%, <b>' + f1(t[t.length - 1].avg - t[0].avg) + ' points</b> below ' +
-        esc(t[t.length - 1].label) + ' at ' + f1(t[t.length - 1].avg) + '%.</p>';
+      var k = c.k, t = Agg.tiers(c.rows, c.passMark);
+      var promoted = t.filter(function (x) { return x.promoted; });
+      var good = t.filter(function (x) { return x.lo >= 60; })
+                  .reduce(function (n, x) { return n + x.count; }, 0);
+      var goodPct = c.rows.length ? Agg.pct1(good / c.rows.length * 100) : 0;
+
+      function range(x) {
+        return x.lo >= 100 ? '100%'
+             : (f1(x.lo) + '\u2013' + f1(x.hi) + '%').replace(/\.0/g, '');
+      }
+
+      return '<h2 class="slide-h">Promotion &amp; grades' +
+        '<span class="slide-h-sub">' + c.rows.length + ' students &middot; promoted at ' +
+        c.passMark + '% &middot; click a band to see who is in it</span></h2>' +
+
+        '<div class="gr-head">' +
+          '<div class="gr-big">' +
+            '<b data-count="' + k.avg + '" data-dec="1" data-suffix="%">0%</b>' +
+            '<span>Average score</span></div>' +
+          '<div class="gr-big good">' +
+            '<b data-count="' + k.passCount + '">0</b>' +
+            '<span>Promoted \u00b7 ' + f1(k.passPct) + '% of all students</span></div>' +
+          '<div class="gr-big">' +
+            '<b data-count="' + good + '">0</b>' +
+            '<span>Scored 60% or better \u00b7 ' + f1(goodPct) + '%</span></div>' +
+        '</div>' +
+
+        '<div class="gr-bands">' + t.map(function (x, i) {
+          var w = x.pct;
+          return '<button class="gr-band' + (x.promoted ? '' : ' fail') +
+            '" data-lo="' + x.lo + '" data-hi="' + x.hi + '" data-label="' + esc(x.label) + '"' +
+            (x.count ? '' : ' disabled') + '>' +
+            '<span class="gr-label">' + esc(x.label) +
+              '<i>' + range(x) + '</i></span>' +
+            '<span class="gr-track"><span class="gr-bar" style="width:0%" data-w="' + w + '"' +
+              ' data-d="' + (i * 70) + '"></span></span>' +
+            '<span class="gr-count"><b>' + x.count + '</b> <i>' + f1(x.pct) + '%</i></span>' +
+            '</button>';
+        }).join('') + '</div>' +
+
+        '<p class="slide-foot-note"><b>' + k.passCount + ' of ' + k.n + '</b> students (' +
+          f1(k.passPct) + '%) are promoted, and <b>' + good + '</b> (' + f1(goodPct) +
+          '%) are at 60% or better. ' +
+          (promoted[0] && promoted[0].count
+            ? promoted[0].count + ' reached ' + esc(promoted[0].label.toLowerCase()) + '.'
+            : '') + '</p>';
     },
     after: function (c, host) {
-      var t = Agg.topicAverages(c.rows, S.topics);
-      if (t.length) Charts.topics($('#weakChart', host), t, c.passMark);
+      if (!c.rows.length) return;
+      runCounters(host);
+      var bars = $$('.gr-bar', host);
+      if (Charts.reducedMotion()) {
+        bars.forEach(function (b) { b.style.transition = 'none'; b.style.width = b.dataset.w + '%'; });
+      } else {
+        bars.forEach(function (b) {
+          setTimeout(function () { b.style.width = b.dataset.w + '%'; }, 80 + (+b.dataset.d));
+        });
+      }
+      $$('.gr-band', host).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var lo = parseFloat(btn.dataset.lo), hi = parseFloat(btn.dataset.hi);
+          var list = c.rows.filter(function (r) { return r.pct >= lo && r.pct <= hi; });
+          if (list.length) openList(btn.dataset.label, range0(lo, hi), list);
+        });
+      });
+      function range0(lo, hi) { return lo + '% to ' + hi + '%'; }
     }
   },
 
@@ -1733,7 +1803,7 @@ function wireKeys() {
       default:
         if (/^[1-9]$/.test(e.key)) {
           e.preventDefault();
-          var gs = Agg.groupBy(filtered(), 'dept', S.settings.passMark);
+          var gs = Agg.alpha(Agg.groupBy(filtered(), 'dept', S.settings.passMark));
           var g = gs[parseInt(e.key, 10) - 1];
           if (g) openGroup(g.key);
         }

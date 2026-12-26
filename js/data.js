@@ -100,10 +100,69 @@ var ALIASES = {
             'division', 'div']
 };
 
+/*  Course names come in as whoever typed the register wrote them:
+    "DEPARTMENT OF TAMIL", "COMMERCE SECTION B". The words "department" and
+    "section" carry no information once the column is already the course,
+    so they are dropped for display. "COMMERCE SECTION B" stays distinct
+    from "COMMERCE SECTION A" - only the noise word goes.                 */
+function cleanGroup(name) {
+  var s = String(name == null ? '' : name).replace(/\s+/g, ' ').trim();
+  if (!s) return s;
+  var out = s
+    .replace(/^\s*(?:department|departments|dept|deptt|dpt)\.?\s+of\s+/i, '')
+    .replace(/\b(?:departments?|deptt?|sections?|sect|sec)\.?\b/gi, ' ')
+    .replace(/\s*([(\[])\s*/g, ' $1')
+    .replace(/\s+([)\]])/g, '$1')
+    .replace(/\s*[-\u2013,]\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  /*  Never clean a name away to nothing, or down to a bare letter: a course
+      genuinely called "Section A" must stay recognisable.                  */
+  if (out.replace(/[^a-z0-9]/gi, '').length < 2) return s;
+  return out;
+}
+
+/*  Merge spellings that differ only in case or spacing, keeping whichever
+    spelling appears most often as the one shown.  */
+function canonicalise(values) {
+  var seen = new Map();
+  values.forEach(function (v) {
+    var k = norm(v); if (!k) return;
+    var e = seen.get(k);
+    if (!e) { e = new Map(); seen.set(k, e); }
+    e.set(v, (e.get(v) || 0) + 1);
+  });
+  var out = new Map();
+  seen.forEach(function (counts, k) {
+    var best = null, n = -1;
+    counts.forEach(function (c, v) { if (c > n || (c === n && v < best)) { best = v; n = c; } });
+    out.set(k, best);
+  });
+  return function (v) { return out.get(norm(v)) || v; };
+}
+
 /* A topic header may state its own maximum: "Grammar (20)". */
 function parseTopicHeader(raw) {
   var m = String(raw).match(/^(.*?)\s*[\(\[]\s*(\d+(?:\.\d+)?)\s*[\)\]]\s*$/);
   return m ? { label: m[1].trim(), max: parseFloat(m[2]) } : { label: String(raw).trim(), max: null };
+}
+
+/*  Headers that hold admin data, not a score. Google Forms puts a numeric
+    date serial in "Timestamp", which otherwise reads as a question worth
+    46,000 marks that every student answered perfectly.                   */
+var NOT_TOPIC = [
+  'timestamp', 'time stamp', 'date', 'time', 'submitted at', 'submission time', 'submitted on',
+  'email', 'email address', 'e-mail', 'mail', 'mail id', 'username', 'user name',
+  'phone', 'phone number', 'mobile', 'mobile number', 'contact', 'contact number', 'whatsapp',
+  'whatsapp number', 'roll no', 'roll number', 'register no', 'register number', 'reg no',
+  'admission no', 'id', 'student id', 'sno', 's no', 's.no', 'sl no', 'sl. no', 'serial no',
+  'age', 'year', 'semester', 'sem', 'gender', 'dob', 'date of birth', 'address', 'city',
+  'district', 'state', 'pincode', 'pin code', 'score', 'percentage', 'percent', '%',
+  'grade', 'result', 'status', 'rank', 'remarks', 'remark'
+];
+var NOT_TOPIC_RE = /time\s*stamp|e-?mail|phone|mobile|whatsapp|\bdates?\b|\btimes?\b|roll\s*n|register|\bid\b|aadh?ar/i;
+function isAdminColumn(h) {
+  return NOT_TOPIC.indexOf(norm(h)) !== -1 || NOT_TOPIC_RE.test(String(h));
 }
 
 function isNum(v) {
@@ -140,7 +199,7 @@ function mapHeaders(headers) {
 
 /*  Parse an ArrayBuffer (xlsx/xls/csv) into rows + issues.  */
 function parse(buf, fileName) {
-  var wb = XLSX.read(buf, { type: 'array', cellDates: false });
+  var wb = XLSX.read(buf, { type: 'array', cellDates: true });
   var sheetName = wb.SheetNames[0];
   var ws = wb.Sheets[sheetName];
   var raw = XLSX.utils.sheet_to_json(ws, { defval: null, raw: true });
@@ -170,6 +229,7 @@ function parse(buf, fileName) {
   /* A candidate column counts as a topic when most of its values are numeric. */
   var topics = [];
   hm.topicCandidates.forEach(function (h) {
+    if (isAdminColumn(h)) return;
     var seen = 0, ok = 0;
     for (var i = 0; i < raw.length; i++) {
       var v = raw[i][h];
@@ -242,6 +302,9 @@ function parse(buf, fileName) {
     t.max = steps.find(function (s) { return s >= hi; }) || Math.ceil(hi);
     t.inferred = true;
   });
+  /*  No question is out of more than 200. A column that looks like one is a
+      date serial, an ID or a phone number that slipped through.          */
+  topics = topics.filter(function (t) { return t.max > 0 && t.max <= 200; });
 
   /*  What every column in the sheet was taken to mean. Without this a header
       the app does not recognise - a class column named something unexpected,
@@ -257,13 +320,17 @@ function parse(buf, fileName) {
 
   return { rows: rows, issues: issues, topics: topics, sheetName: sheetName, columns: columns };
 
-  function str(v) { return v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim(); }
+  function str(v) {
+    if (v === null || v === undefined) return '';
+    if (v instanceof Date) return isNaN(v) ? '' : v.toISOString().slice(0, 10);
+    return String(v).replace(/\s+/g, ' ').trim();
+  }
   function summarise(r) {
     return headers.slice(0, 4).map(function (h) { return h + '=' + (r[h] === null ? '' : r[h]); }).join(' | ');
   }
 }
 
-var Sheet = { parse: parse, norm: norm, pct1: pct1 };
+var Sheet = { parse: parse, norm: norm, pct1: pct1, cleanGroup: cleanGroup, canonicalise: canonicalise };
 
 /* ---------------------------------------------------------------
    3. Aggregation
@@ -316,6 +383,45 @@ function groupBy(rows, key, passMark) {
     out.push({ key: k, rows: list, n: s.n, avg: s.avg, passPct: s.passPct, top: s.top, low: s.low });
   });
   return out.sort(function (a, b) { return b.avg - a.avg || a.key.localeCompare(b.key); });
+}
+
+/*  A copy of a grouped list in A-Z order. groupBy always ranks by average,
+    because the ranking (and the crown) is computed from it; the slides that
+    list every course A-Z re-order this copy and keep each group's rank.  */
+function alpha(groups) {
+  return groups.map(function (g, i) {
+    return Object.assign({}, g, { rank: i + 1 });
+  }).sort(function (a, b) {
+    return String(a.key).localeCompare(String(b.key), undefined, { numeric: true, sensitivity: 'base' });
+  });
+}
+
+/*  Promotion and grade tiers. The pass mark is the promotion line, so the
+    tiers are built downwards from it and never overlap it.               */
+function tiers(rows, passMark) {
+  var names = { 75: 'Distinction', 60: 'First class', 50: 'Second class' };
+  var edges = [75, 60, 50].filter(function (e) { return e > passMark; });
+  edges.push(passMark);
+
+  var out = [], prev = 100.001;
+  edges.forEach(function (lo) {
+    var list = rows.filter(function (r) { return r.pct >= lo && r.pct < prev; });
+    out.push({
+      label: lo === passMark ? 'Pass' : names[lo],
+      lo: lo, hi: prev > 100 ? 100 : pct1(prev - 0.1), promoted: true,
+      count: list.length, rows: list,
+      pct: rows.length ? pct1(list.length / rows.length * 100) : 0
+    });
+    prev = lo;
+  });
+
+  var not = rows.filter(function (r) { return r.pct < passMark; });
+  out.push({
+    label: 'Not promoted', lo: 0, hi: pct1(passMark - 0.1), promoted: false,
+    count: not.length, rows: not,
+    pct: rows.length ? pct1(not.length / rows.length * 100) : 0
+  });
+  return out;
 }
 
 var BANDS = [
@@ -435,6 +541,7 @@ window.Sheet = Sheet;
 window.Agg = {
   filterRows: filterRows, kpis: kpis, groupBy: groupBy, distribution: distribution,
   topicAverages: topicAverages, ranked: ranked, rankOf: rankOf, insights: insights,
+  alpha: alpha, tiers: tiers,
   BANDS: BANDS, mean: mean, pct1: pct1
 };
 
