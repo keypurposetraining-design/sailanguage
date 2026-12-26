@@ -198,7 +198,9 @@ Course and centre names that differ **only in capitals or spacing** are merged i
 spelling that appears most often is the one shown. So `MANGAIYARKARASI COLLEGE` and
 `Mangaiyarkarasi College` count as one centre, not two.
 
-Names that are genuinely spelt differently are *not* merged &mdash; `Mangaiyarkarasi college of
+Key Insights never compares one centre against another, for the same reason: with names typed by
+hand, that line kept pitting one spelling of a college against another spelling of the same
+college. Names that are genuinely spelt differently are *not* merged &mdash; `Mangaiyarkarasi college of
 arts and science for womens` and `Mangayarkarasi college of women's arts and sciences` stay two
 separate centres, because the app cannot know they are the same place. If your centre count looks
 too high, that is the cause: fix the spellings in the spreadsheet and upload again.

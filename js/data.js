@@ -512,12 +512,9 @@ function insights(rows, opts) {
       topics[topics.length - 1].label + '.' });
   }
 
-  var byCollege = groupBy(rows, 'college', passMark);
-  if (byCollege.length > 1) {
-    var cb = byCollege[0], cw = byCollege[byCollege.length - 1];
-    out.push({ tone: 'flat', text: cb.key + ' averages ' + f1(cb.avg) + '% against ' + f1(cw.avg) + '% at ' +
-      cw.key + ', a gap of ' + f1(cb.avg - cw.avg) + ' points.' });
-  }
+  /*  No centre-against-centre comparison. Centre names are typed by hand and
+      the same college arrives spelt several ways, so the "best vs worst
+      centre" line kept pitting one spelling of a college against another.  */
 
   var withCls = rows.filter(function (r) { return r.cls; });
   if (withCls.length > 20) {
